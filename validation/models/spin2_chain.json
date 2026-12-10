@@ -1,0 +1,6 @@
+{"format": "spin_model/1", "name": "spin2_chain", "energy_unit": "J",
+ "N": 6, "S": 2,
+ "terms": [{"exchange": 1.0, "sites": [0, 1]}, {"exchange": 1.0, "sites": [1, 2]}, {"exchange": 1.0, "sites": [2, 3]},
+           {"exchange": 1.0, "sites": [3, 4]}, {"exchange": 1.0, "sites": [4, 5]}],
+ "constant": 0.0,
+ "meta": {"purpose": "crafted refusal: an open spin-2 Heisenberg chain; block2 takes spin 1/2 only, ITensors 1/2 or 1, TeNPy any S"}}

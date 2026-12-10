@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "support-1.json",
+  "title": "support/1: a code's answer to 'can you run this spin_model/1 model, and which tasks?'",
+  "description": "One answer per code and model file. Required fields as fixed on 2026-12-09; later versions of this schema may add optional fields, never remove or change these. Rules: tasks lists all six task names, each with can true or false; can true means reasons is empty and engine names the engine; can false means at least one reason, one plain sentence per obstacle. cost is null when the code has no estimate. approximation (optional) names what a 'can' answer gives up; absent means exact, or controlled by a parameter the result records. engines (optional) holds each engine's own verdict, as the code gives it.",
+  "type": "object",
+  "required": ["schema", "code", "version", "commit", "model_hash", "spin_model_version", "tasks"],
+  "properties": {
+    "schema": {"const": "support/1"},
+    "code": {"type": "string", "minLength": 1, "description": "the code's name, e.g. QED_Spin"},
+    "version": {"type": "string", "minLength": 1},
+    "commit": {"type": "string", "minLength": 1, "description": "the code's commit the answer comes from"},
+    "model_hash": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$",
+                   "description": "the spin_model hash (SHA-256 of the canonical explicit form) of the model answered; null only when the code could not read the file, and then every task is refused"},
+    "spin_model_version": {"type": "string", "minLength": 1},
+    "answered_by": {"type": "string", "minLength": 1,
+                    "description": "optional: 'native' (the code's own support/1), or the adapter that translated the code's answer"},
+    "tasks": {
+      "type": "object",
+      "required": ["ground_state", "spectrum", "thermodynamics", "dynamics", "quench", "classical_order"],
+      "properties": {
+        "ground_state": {"$ref": "#/$defs/task"},
+        "spectrum": {"$ref": "#/$defs/task"},
+        "thermodynamics": {"$ref": "#/$defs/task"},
+        "dynamics": {"$ref": "#/$defs/task"},
+        "quench": {"$ref": "#/$defs/task"},
+        "classical_order": {"$ref": "#/$defs/task"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "task": {
+      "type": "object",
+      "required": ["can", "engine", "cost", "reasons"],
+      "properties": {
+        "can": {"type": "boolean"},
+        "engine": {"type": ["string", "null"]},
+        "cost": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/cost"}]},
+        "reasons": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "approximation": {"type": "string", "minLength": 1},
+        "engines": {"type": "object", "additionalProperties": {"$ref": "#/$defs/engine_verdict"}}
+      },
+      "if": {"properties": {"can": {"const": true}}},
+      "then": {"properties": {"reasons": {"maxItems": 0}, "engine": {"type": "string", "minLength": 1}}},
+      "else": {"properties": {"reasons": {"minItems": 1}}}
+    },
+    "cost": {
+      "type": "object",
+      "required": ["core_hours", "memory_gb"],
+      "properties": {
+        "core_hours": {"type": ["number", "null"], "minimum": 0},
+        "memory_gb": {"type": ["number", "null"], "minimum": 0}
+      }
+    },
+    "engine_verdict": {
+      "type": "object",
+      "required": ["can", "reason"],
+      "properties": {"can": {"type": "boolean"}, "reason": {"type": "string"}},
+      "additionalProperties": false
+    }
+  }
+}

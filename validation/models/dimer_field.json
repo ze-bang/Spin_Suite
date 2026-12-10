@@ -1,0 +1,5 @@
+{"format": "spin_model/1", "name": "dimer_field", "energy_unit": "J",
+ "N": 2, "S": 0.5,
+ "terms": [{"exchange": 1.0, "sites": [0, 1]}, {"c": -0.2, "ops": [["Sz", 0]]}, {"c": -0.2, "ops": [["Sz", 1]]}],
+ "constant": 0.0,
+ "meta": {"purpose": "spin_suite tier 0: the explicit form (no lattice, no positions): a Heisenberg dimer in a field h = 0.2 along z, H = J S_0 . S_1 - h (S^z_0 + S^z_1); E_0 = -3J/4 (singlet), triplet at J/4 - h m. NLCE needs the lattice form, and wavevectors are undefined."}}

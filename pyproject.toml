@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spin_suite"
+version = "1.0.0"
+description = "One front door to every simulation method for quantum spin models: which methods can run a spin_model/1 file and why the others cannot, the runs in one result format, and a comparison"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "scipy",
+    "h5py",
+    # spin_model 1.0.0 (MIT), the shared model file and its reference reader, pinned to one commit
+    "spin_model @ git+https://github.com/ze-bang/spin_model@31e2dddc8a50436ae7ae5eaec6d481b1dbd147e6",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+plot = ["matplotlib"]
+
+[project.scripts]
+spin-suite = "spin_suite.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["spin_suite*"]
+
+[tool.setuptools.package-data]
+spin_suite = ["schemas/*.json", "adapters/probes/*.py", "adapters/runners/*.py", "manifest.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

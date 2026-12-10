@@ -1,0 +1,86 @@
+# Validation: the shared test
+
+Two tiers of one shared test check that the suite reports every code faithfully and that the codes, run through it,
+give the right answers. A Spin_Suite release is the list of code versions that passed both together
+(`spin_suite/manifest.toml`; `spin-suite manifest` prints it).
+
+## The code versions of this release
+
+| code | method | commit tested (the code's development history) | public repository |
+|---|---|---|---|
+| spin_model 1.0.0 | model file, reference exact diagonalization | 31e2ddd | [spin_model](https://github.com/ze-bang/spin_model) |
+| qmc_suite 1.1.0 + native `support/1` | quantum Monte Carlo | 02b8d6f | [QMC_Spin](https://github.com/ze-bang/QMC_Spin) |
+| dmrg_suite 1.1.0 + native `support/1` | DMRG | 2147f15 | [DMRG_Spin](https://github.com/ze-bang/DMRG_Spin) |
+| QED_NLCE_Spin 0.1.0 + `support/1` | NLCE | 6b1a45b (with QED_Spin 1b4db6b as its cluster solver) | [QED_NLCE_Spin](https://github.com/ze-bang/QED_NLCE_Spin) |
+| Classical_MCMC_Spin + `support/1` | classical Monte Carlo | 4cad0a0 | [Classical_MCMC_Spin](https://github.com/ze-bang/Classical_MCMC_Spin) |
+
+QED_Spin does not yet answer `support/1` itself, so the planner lists it as "not answering" (neither can nor cannot).
+
+## Tier 0: every method against exact diagonalization, on small clusters
+
+`validation/tier0/tier0.py` runs 22 models (the 13 examples of `spin_model` and 9 models of `validation/models/`), each on a
+cluster small enough for full exact diagonalization (at most 4096 states per S^z sector), with all six tasks. For
+each model and task every connected code is asked; each "can" runs, in the code's own environment, and is compared
+with the reference exact diagonalization within the tolerances of [compare.md](compare.md): energy per site 1e-9;
+levels and gaps 1e-7; correlations 1e-6; quantum Monte Carlo by a Hotelling T^2 test over per-seed means; NLCE only
+at high temperature (T >= 16 J) on clusters that can stand for the infinite lattice there; classical energies of
+fixed spin configurations 1e-12. Each "cannot" must carry the code's reason.
+
+Result (2026-12-10, rerun on this release's own code from a fresh install): **PASS**. 199 comparisons agree, 189
+refusals carry their reasons, none fails or disagrees.
+Also reported, none of them a failure of the suite:
+
+- 4 rows from two bugs of dmrg_suite 2147f15 itself, listed in `validation/tier0/known_issues.json` and reported to
+  its maintainers: on a 2-site model its support answer says "can" and TeNPy's two-site DMRG then stops; on the
+  3 x 4 periodic ring-exchange cluster its second level does not converge (the adapter marks it "not converged");
+- 6 skipped rows: DMRG purification on the 12-site 2D clusters needs bond dimension 4096 to be exact, so it is judged
+  on open 6-8-site clusters of the same models instead, where it agrees;
+- 7 adapter limits: 5 for models with a sign problem (no fixed-node Green's-function Monte Carlo), and 2 for the
+  quantum Monte Carlo ground state of the spin-1 and mixed-spin chains, where tier 0 asks for S^zz(q) inside the
+  total-S^z = 0 sector and the adapter reads S^zz(q) only from the whole ensemble ([adapters.md](adapters.md)), so
+  it runs neither; their energies agreed with exact diagonalization in 0.2.0, before the adapter gained S^zz(q) in 0.3.0;
+- 60 runs with nothing exact to compare with (classical-limit quantities, NLCE on 2D clusters too small to stand for
+  the infinite lattice).
+
+## Tier 1: methods against each other, beyond exact diagonalization
+
+`validation/tier1/tier1.toml` (one campaign, started by one `spin-suite submit`; [tier1.md](tier1.md)) runs two
+models on clusters far beyond exact diagonalization, each check and its allowance fixed in the file before the runs:
+the triangular XXZ model (Δ = 0.5, frustrated: DMRG, NLCE, classical Monte Carlo) and the square-lattice Heisenberg
+model (sign-free: quantum Monte Carlo joins), on a cylinder of 12 open columns by 6 sites around (72 sites) and on
+16 x 16 and 12 x 12 tori. Temperatures T = 0.5 x 2^(k/2) J, k = 0..10. 150 billed core-hours in all.
+
+Result (2026-12-10): **PASS**, 15 checks, none disagreeing. Energies per site in units of J; S(q) = (1/N) Σᵢⱼ
+exp(i q·(rᵢ − rⱼ)) ⟨SᶻᵢSᶻⱼ⟩ (spin operators; q in units of the reciprocal lattice vectors).
+
+| check | compared | outcome |
+|---|---|---|
+| square lattice, ground-state energy | DMRG (bond dimension 1024) vs quantum Monte Carlo at T = 0.01 J, same 72-site cylinder | −0.657008 vs −0.657005 ± 0.000017: agree |
+| square lattice, S^zz at the Néel wavevector (1/2, 1/2) | DMRG vs quantum Monte Carlo, same cylinder | 3.3662 vs 3.3670 ± 0.0006: agree |
+| square lattice, energy and heat capacity against T | NLCE (infinite lattice) vs quantum Monte Carlo (16 x 16 torus) | agree at all 8 temperatures T >= 1.41 J where NLCE has converged |
+| square lattice, energy and heat capacity against T | DMRG purification vs quantum Monte Carlo, same cylinder | agree where DMRG has converged in bond dimension (energy at T = 16 J, heat capacity at T >= 5.7 J) |
+| triangular XXZ, energy and heat capacity against T | NLCE vs the bulk of DMRG cylinders of 12 and 6 columns | agree where both have converged (T = 16 J; heat capacity T >= 5.7 J) |
+| both models, ground-state energy | DMRG vs the classical minimum (annealing) | e₀ below the classical energy, as it must be: −0.6570 <= −0.4792 (square), −0.4544 <= −0.3542 (triangular) |
+| classical against quantum thermodynamics | shown, not judged | classical vectors are not quantum spins; they meet only as T → ∞ |
+
+Limits found, stated in the report and not disagreements:
+
+- DMRG purification of a width-6 cylinder at bond dimension 256 converges in bond dimension only at high
+  temperature (its change from bond dimension 128 grows like β³; at T = 2 J the square-lattice energy is 4e-3 J above
+  quantum Monte Carlo's). For 2D thermodynamics prefer quantum Monte Carlo where it is sign-free and NLCE above
+  ~1.4 J; spend DMRG on ground states (bond dimension 1024 on this cylinder took 10-20 minutes on 12 cores).
+- NLCE (site expansion to 9 and 11 sites) diverges below about 1 J; it is compared where its last two orders agree.
+
+The worked example's cluster campaign ([examples/square_heisenberg/cluster.toml](../examples/square_heisenberg/cluster.toml))
+is the square-lattice half of tier 1 at the same settings, without DMRG thermodynamics: the square-lattice rows above
+are its results.
+
+## Running the shared test yourself
+
+Both tiers need the codes installed and a profile ([profile.md](profile.md)); both are meant for a cluster.
+
+    python validation/tier0/tier0.py OUT_DIR --workers 12          # inside a batch job: ~1 hour on 12 cores
+    spin-suite submit validation/tier1/tier1.toml --submit          # batch jobs from the profile's [cluster] table
+
+Tier 0 prints one RESULT line per case and check and a final RESULT line, and writes one comparison table and figure
+per case; tier 1's after job writes the cross-method report (`spin-suite crosscheck`).

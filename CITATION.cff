@@ -1,0 +1,37 @@
+# https://citation-file-format.github.io
+
+cff-version: 1.2.0
+title: "Spin_Suite: one front door to every simulation method for quantum spin models"
+message: >-
+  If you use this software in your research, please cite it as below, and also cite the codes whose results you
+  use (QMC_Spin, DMRG_Spin, QED_NLCE_Spin, Classical_MCMC_Spin, QED_Spin, spin_model; each lists its own citation).
+type: software
+version: "1.0.0"
+date-released: "2026-12-10"
+url: "https://github.com/ze-bang/Spin_Suite"
+repository-code: "https://github.com/ze-bang/Spin_Suite"
+license: MIT
+
+authors:
+  - family-names: "Zhou"
+    given-names: "Zhengbang"
+
+keywords:
+  - "quantum spin systems"
+  - "quantum magnetism"
+  - "exact diagonalization"
+  - "quantum Monte Carlo"
+  - "DMRG"
+  - "numerical linked-cluster expansion"
+  - "classical Monte Carlo"
+  - "benchmarking"
+
+abstract: >-
+  Spin_Suite takes one quantum spin model, written once as a spin_model/1 file, and one task (ground state,
+  spectrum, thermodynamics, dynamical structure factor, quench or classical order). It asks every connected
+  simulation code whether it can do the task on that model, and prints which methods can and why the others cannot;
+  runs the methods that can (quantum Monte Carlo, DMRG, the numerical linked-cluster expansion, classical Monte Carlo
+  and exact diagonalization), each in its own environment; returns every answer in one result format with units,
+  error bars, estimator kind and validation status; and compares the methods with each other and with exact
+  diagonalization. Batch campaigns on clusters, pinned code builds and a release manifest of the code versions
+  tested together are included.

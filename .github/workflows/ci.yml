@@ -1,0 +1,56 @@
+name: CI
+
+# Unit tests, the command line, and the worked example without any simulation code installed (the plan reports each
+# code as an error; the reference exact diagonalization, its result files and the comparison still run; with no
+# method's result to compare, the comparison's table has no rows and it draws no figure).
+# On pushes to main, on pull requests and by hand; a newer run of the same ref cancels an older one.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    env:
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install ".[test,plot]"
+      - name: Unit tests
+        run: python -m pytest -q -rs tests
+      - name: Command line
+        run: |
+          spin-suite --version
+          spin-suite tasks
+          spin-suite observables > /dev/null
+          spin-suite manifest
+      - name: Worked example without the codes
+        working-directory: examples/square_heisenberg
+        run: |
+          mkdir -p out
+          spin-suite plan model.json --task all --json out/plan.json
+          spin-suite run model.json --task ground_state --reference --out out/ground_state \
+            --params '{"observables": ["energy", "structure_factor"], "wavevectors": [[0.5, 0.5], [0.0, 0.0]]}'
+          spin-suite run model.json --task thermodynamics --reference --out out/thermodynamics \
+            --params '{"observables": ["energy", "heat_capacity"], "temperatures": [0.5, 1.0, 2.0, 4.0]}'
+          spin-suite compare out/ground_state/*.h5 out/thermodynamics/*.h5 --model model.json --out out/compare
+          test -s out/ground_state/model-reference.h5 && test -s out/thermodynamics/model-reference.h5
+          test -s out/compare.csv && test -s out/compare.json

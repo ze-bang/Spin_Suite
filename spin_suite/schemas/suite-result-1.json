@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "suite-result-1.json",
+  "title": "suite.result/1: the results of one run (one code on one model), in the JSON form of the HDF5 file",
+  "description": "Fixed in stage U2. Later versions may add optional fields, never remove or change these. Observable names, units, axes, components and estimator kinds come from spin_suite.observables (checked by the reader, not by this schema). Arrays are numbers or nested lists; a complex array is {re, im}. validation is 'validated' with how (an exact limit, a symmetry or sum rule, or convergence in the controlling parameter) or 'unvalidated' with why_not.",
+  "type": "object",
+  "required": ["schema", "created", "suite", "model", "run", "points"],
+  "properties": {
+    "schema": {"const": "suite.result/1"},
+    "created": {"type": "string", "minLength": 1, "description": "ISO 8601 time the file was written (UTC)"},
+    "suite": {
+      "type": "object", "required": ["version", "commit"],
+      "properties": {"version": {"type": "string", "minLength": 1}, "commit": {"type": "string", "minLength": 1}}
+    },
+    "model": {
+      "type": "object",
+      "required": ["hash", "spin_model_version", "spin_model_commit", "name", "N", "S", "cluster", "file"],
+      "properties": {
+        "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "spin_model hash of the model the run used (its cluster included)"},
+        "spin_model_version": {"type": "string", "minLength": 1},
+        "spin_model_commit": {"type": "string", "minLength": 1},
+        "name": {"type": "string"},
+        "N": {"type": "integer", "minimum": 1},
+        "S": {"type": "array", "items": {"type": "number", "minimum": 0.5}, "minItems": 1},
+        "cluster": {"anyOf": [{"type": "null"}, {"type": "object"}], "description": "the task's cluster that replaced the file's own, or null"},
+        "file": {"type": "string", "minLength": 1}
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["method", "code", "code_version", "code_commit", "environment"],
+      "properties": {
+        "method": {"type": "string", "minLength": 1, "description": "the method family: ED, NLCE, classical Monte Carlo, QMC, DMRG, reference ED"},
+        "code": {"type": "string", "minLength": 1},
+        "code_version": {"type": "string", "minLength": 1},
+        "code_commit": {"type": "string", "minLength": 1},
+        "environment": {"type": "object", "description": "how the code ran: the profile entry, interpreter, library versions"},
+        "host": {"type": ["string", "null"]},
+        "job": {"type": ["string", "null"], "description": "the batch job id, if any"},
+        "wall_s": {"type": ["number", "null"], "minimum": 0}
+      }
+    },
+    "positions": {"anyOf": [{"type": "null"}, {"type": "array"}]},
+    "points": {"type": "array", "items": {"$ref": "#/$defs/point"}}
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "required": ["task", "engine", "parameters", "convergence", "validation", "observables"],
+      "properties": {
+        "label": {"type": "string"},
+        "task": {"type": "object", "required": ["task"], "description": "spin_suite.tasks: {task, params}"},
+        "engine": {"type": ["string", "null"]},
+        "approximation": {"type": ["string", "null"]},
+        "parameters": {"type": "object", "description": "the code's own inputs for this point (bond dimensions, sweeps, seeds, order, time step ...)"},
+        "convergence": {"type": "object", "description": "the code's own convergence record (sweeps, bond dimensions, truncation, bins, seeds ...)"},
+        "validation": {
+          "type": "object",
+          "required": ["status"],
+          "properties": {
+            "status": {"enum": ["validated", "unvalidated"]},
+            "how": {"type": "string", "minLength": 1},
+            "why_not": {"type": "string", "minLength": 1}
+          },
+          "additionalProperties": false,
+          "if": {"properties": {"status": {"const": "validated"}}},
+          "then": {"required": ["how"]},
+          "else": {"required": ["why_not"]}
+        },
+        "observables": {"type": "array", "items": {"$ref": "#/$defs/observable"}}
+      }
+    },
+    "observable": {
+      "type": "object",
+      "required": ["name", "units", "estimator", "axes", "value"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "component": {"type": ["string", "null"]},
+        "units": {"type": "string", "minLength": 1},
+        "estimator": {
+          "type": "object", "required": ["kind"],
+          "properties": {"kind": {"enum": ["exact", "variational_upper_bound", "statistical", "extrapolated", "truncated"]},
+                         "control": {"type": ["object", "null"]}},
+          "additionalProperties": false
+        },
+        "axes": {"type": "array", "items": {"type": "object", "required": ["name", "values"],
+                                            "properties": {"name": {"type": "string", "minLength": 1}, "values": {"$ref": "#/$defs/array"}},
+                                            "additionalProperties": false}},
+        "value": {"$ref": "#/$defs/array"},
+        "error": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/array"}]},
+        "samples": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/array"}]},
+        "note": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "array": {
+      "anyOf": [
+        {"type": "number"},
+        {"type": "array"},
+        {"type": "object", "required": ["re", "im"], "properties": {"re": {}, "im": {}}, "additionalProperties": false}
+      ]
+    }
+  }
+}

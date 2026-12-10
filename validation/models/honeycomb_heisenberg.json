@@ -1,0 +1,7 @@
+{"format": "spin_model/1", "name": "honeycomb_heisenberg", "energy_unit": "J",
+ "description": "Spin-1/2 Heisenberg model on the honeycomb lattice: H = J sum_<ij> S_i . S_j, J = 1; 2 x 2 torus (8 sites). Bipartite, so sign-free; a two-dimensional case every method can take.",
+ "lattice": {"vectors": [[1.0, 0.0], [0.5, 0.8660254037844386]], "basis": [{"pos": [0.0, 0.0], "S": 0.5}, {"pos": [0.5, 0.28867513459481287], "S": 0.5}]},
+ "cluster": {"L": [2, 2], "bc": "periodic"},
+ "bonds": {"nn": {"pairs": [[0, 1, [0, 0]], [0, 1, [-1, 0]], [0, 1, [0, -1]]]}},
+ "terms": [{"on": "nn", "exchange": 1.0}],
+ "meta": {"params": {"J": 1.0}, "purpose": "spin_suite tier 0"}}

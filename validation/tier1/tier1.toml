@@ -1,0 +1,337 @@
+# Stage U3 tier 1 of the shared test (docs/tier1.md, docs/validation.md): the larger models across methods, beyond exact
+# diagonalization, and the comparison report. Launched by one command (on the cluster, inside a short job):
+#     spin-suite submit validation/tier1/tier1.toml --submit
+# Every check below, with its tolerance and its physics reason, is fixed before the runs.
+#
+# Models: the triangular XXZ model (spin_model example triangular_xxz: H = J sum_<ij> [S^x S^x + S^y S^y + 0.5 S^z S^z],
+# J = 1; frustrated, not sign-free: DMRG, NLCE and classical Monte Carlo) on a cylinder 6 sites around; the square
+# lattice Heisenberg antiferromagnet (validation/models/square_heisenberg.json, J = 1; sign-free: QMC joins).
+# Cylinders: {L = [12, 6], bc = ["open", "periodic"]}: 12 columns along a1 (open ends), 6 sites around a2 (periodic);
+# 72 sites, beyond exact diagonalization (2^72 states).
+# Temperatures (both models, every method): T = 0.5 x 2^(k/2) J, k = 0..10 (0.5 to 16 J; a geometric ladder, as the
+# classical code's parallel tempering needs).
+# Smoke runs (the gate job runs each once on a small cluster before the real runs start): a DMRG ground state's
+# smoke uses the exact bond dimension of its 12-site cluster, 2^6 = 64. TeNPy 1.1 stops a ground-state search whose
+# final sweep discards more than 1e-4 and the run's state is lost; at bond dimension 32 both smoke runs stopped there.
+
+[campaign]
+name = "tier1"
+description = "Stage U3 tier 1: triangular XXZ (Delta = 0.5) on a cylinder 6 sites around (DMRG, NLCE, classical Monte Carlo) and the square-lattice Heisenberg model (DMRG, QMC, NLCE, classical Monte Carlo): energies per site, heat capacity and S(q) side by side."
+
+[models]
+tri = "example:triangular_xxz"
+sq = "../models/square_heisenberg.json"
+
+[gate]
+unit_tests = true
+pins = true
+freeze = true
+smoke = true
+cpus = 8
+mem = "32G"
+time = "01:00:00"
+
+[after]
+command = "python -m spin_suite crosscheck {campaign_dir}"
+cpus = 1
+mem = "8G"
+time = "00:30:00"
+
+# ---------------------------------------------------------------- triangular XXZ, Delta = 0.5 ------------------
+[[runs]]
+id = "tri-dmrg-gs"
+model = "tri"
+cluster = {L = [12, 6], bc = ["open", "periodic"]}
+codes = ["dmrg_suite"]
+tasks = [{task = "ground_state", params = {observables = ["energy", "structure_factor"], sector = {Sz = 0}, wavevectors = [[0.6666666666666666, 0.3333333333333333], [0.5, 0.0], [0.0, 0.0]]}}]
+options = {dmrg_suite = {chi = 1024, timeout_s = 17000}}
+cpus = 12
+mem = "48G"
+time = "05:00:00"
+smoke = {cluster = {L = [2, 6], bc = ["open", "periodic"]}, options = {dmrg_suite = {chi = 64, timeout_s = 900}}}
+note = "K = (2/3, 1/3): the 120-degree order's wavevector; M = (1/2, 0); Gamma = (0, 0)"
+
+[[runs]]
+id = "tri-dmrg-gs-half"
+model = "tri"
+cluster = {L = [12, 6], bc = ["open", "periodic"]}
+codes = ["dmrg_suite"]
+tasks = [{task = "ground_state", params = {observables = ["energy", "structure_factor"], sector = {Sz = 0}, wavevectors = [[0.6666666666666666, 0.3333333333333333], [0.5, 0.0], [0.0, 0.0]]}}]
+options = {dmrg_suite = {chi = 512, timeout_s = 10000}}
+cpus = 4
+mem = "16G"
+time = "03:00:00"
+note = "partner of tri-dmrg-gs at half the bond dimension: its change bounds the truncation error"
+
+[[runs]]
+id = "tri-dmrg-th-L12"
+model = "tri"
+cluster = {L = [12, 6], bc = ["open", "periodic"]}
+codes = ["dmrg_suite"]
+tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [0.5, 0.7071067811865476, 1.0, 1.4142135623730951, 2.0, 2.8284271247461903, 4.0, 5.656854249492381, 8.0, 11.313708498984761, 16.0]}}]
+options = {dmrg_suite = {evo_chi = 256, thermal_partner = 0.5, timeout_s = 34000}}
+cpus = 8
+mem = "32G"
+time = "10:00:00"
+smoke = {cluster = {L = [2, 6], bc = ["open", "periodic"]}, options = {dmrg_suite = {evo_chi = 16, timeout_s = 900}}, tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [2.0, 4.0, 8.0]}}]}
+
+[[runs]]
+id = "tri-dmrg-th-L6"
+model = "tri"
+cluster = {L = [6, 6], bc = ["open", "periodic"]}
+codes = ["dmrg_suite"]
+tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [0.5, 0.7071067811865476, 1.0, 1.4142135623730951, 2.0, 2.8284271247461903, 4.0, 5.656854249492381, 8.0, 11.313708498984761, 16.0]}}]
+options = {dmrg_suite = {evo_chi = 256, thermal_partner = 0.5, timeout_s = 20000}}
+cpus = 8
+mem = "32G"
+time = "06:00:00"
+note = "the short cylinder: with tri-dmrg-th-L12 it gives the bulk per-site values (open ends cancel)"
+
+[[runs]]
+id = "tri-nlce"
+model = "tri"
+codes = ["QED_NLCE_Spin"]
+tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [0.5, 0.7071067811865476, 1.0, 1.4142135623730951, 2.0, 2.8284271247461903, 4.0, 5.656854249492381, 8.0, 11.313708498984761, 16.0]}}]
+options = {QED_NLCE_Spin = {max_order = 9, timeout_s = 20000}}
+cpus = 4
+mem = "16G"
+time = "06:00:00"
+smoke = {options = {QED_NLCE_Spin = {max_order = 4, timeout_s = 900}}}
+note = "the infinite lattice (site expansion to 9 sites)"
+
+[[runs]]
+id = "tri-cl-th"
+model = "tri"
+cluster = {L = [12, 12], bc = "periodic"}
+codes = ["Classical_MCMC_Spin"]
+tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [0.5, 0.7071067811865476, 1.0, 1.4142135623730951, 2.0, 2.8284271247461903, 4.0, 5.656854249492381, 8.0, 11.313708498984761, 16.0]}}]
+options = {Classical_MCMC_Spin = {spin_length = "quantum", pt_sweeps = 200000, timeout_s = 3000}}
+cpus = 12
+mem = "12G"
+time = "01:00:00"
+smoke = {cluster = {L = [4, 4], bc = "periodic"}, options = {Classical_MCMC_Spin = {pt_sweeps = 2000, timeout_s = 600}}, tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [2.0, 4.0, 8.0]}}]}
+note = "classical vectors of length sqrt(S(S+1)) on a 12 x 12 torus, parallel tempering with one replica per temperature"
+
+[[runs]]
+id = "tri-cl-gs"
+model = "tri"
+cluster = {L = [12, 6], bc = ["open", "periodic"]}
+codes = ["Classical_MCMC_Spin"]
+tasks = [{task = "ground_state", params = {observables = ["energy"]}}]
+options = {Classical_MCMC_Spin = {trials = 8, sweeps = 5000, timeout_s = 3000}}
+cpus = 1
+mem = "4G"
+time = "01:00:00"
+smoke = {cluster = {L = [2, 6], bc = ["open", "periodic"]}, options = {Classical_MCMC_Spin = {trials = 2, sweeps = 200, timeout_s = 600}}}
+note = "the classical ground state (spin length S) on the same cylinder as tri-dmrg-gs: a bound on the quantum energy"
+
+# ---------------------------------------------------------------- square-lattice Heisenberg --------------------
+[[runs]]
+id = "sq-dmrg-gs"
+model = "sq"
+cluster = {L = [12, 6], bc = ["open", "periodic"]}
+codes = ["dmrg_suite"]
+tasks = [{task = "ground_state", params = {observables = ["energy", "structure_factor"], sector = {Sz = 0}, wavevectors = [[0.5, 0.5], [0.0, 0.0]]}}]
+options = {dmrg_suite = {chi = 1024, timeout_s = 17000}}
+cpus = 12
+mem = "48G"
+time = "05:00:00"
+smoke = {cluster = {L = [3, 4], bc = ["open", "periodic"]}, options = {dmrg_suite = {chi = 64, timeout_s = 900}}}
+note = "(1/2, 1/2): the Neel wavevector (pi, pi)"
+
+[[runs]]
+id = "sq-dmrg-gs-half"
+model = "sq"
+cluster = {L = [12, 6], bc = ["open", "periodic"]}
+codes = ["dmrg_suite"]
+tasks = [{task = "ground_state", params = {observables = ["energy", "structure_factor"], sector = {Sz = 0}, wavevectors = [[0.5, 0.5], [0.0, 0.0]]}}]
+options = {dmrg_suite = {chi = 512, timeout_s = 10000}}
+cpus = 4
+mem = "16G"
+time = "03:00:00"
+note = "partner of sq-dmrg-gs at half the bond dimension"
+
+[[runs]]
+id = "sq-dmrg-th"
+model = "sq"
+cluster = {L = [12, 6], bc = ["open", "periodic"]}
+codes = ["dmrg_suite"]
+tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [0.5, 0.7071067811865476, 1.0, 1.4142135623730951, 2.0, 2.8284271247461903, 4.0, 5.656854249492381, 8.0, 11.313708498984761, 16.0]}}]
+options = {dmrg_suite = {evo_chi = 256, thermal_partner = 0.5, timeout_s = 34000}}
+cpus = 8
+mem = "32G"
+time = "10:00:00"
+smoke = {cluster = {L = [3, 4], bc = ["open", "periodic"]}, options = {dmrg_suite = {evo_chi = 16, timeout_s = 900}}, tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [2.0, 4.0, 8.0]}}]}
+
+[[runs]]
+id = "sq-qmc-cyl"
+model = "sq"
+cluster = {L = [12, 6], bc = ["open", "periodic"]}
+codes = ["qmc_suite"]
+tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [0.5, 0.7071067811865476, 1.0, 1.4142135623730951, 2.0, 2.8284271247461903, 4.0, 5.656854249492381, 8.0, 11.313708498984761, 16.0]}},
+         {task = "ground_state", params = {observables = ["energy", "structure_factor"], wavevectors = [[0.5, 0.5], [0.0, 0.0]]}}]
+options = {qmc_suite = {seeds = 16, sweeps = 100000, therm = 20000, gs_T = 0.01, ground_engine = "qmc-gsse", timeout_s = 20000}}
+cpus = 1
+mem = "4G"
+time = "06:00:00"
+smoke = {cluster = {L = [3, 4], bc = ["open", "periodic"]}, options = {qmc_suite = {seeds = 3, sweeps = 2000, therm = 500, gs_T = 0.1, timeout_s = 900}}}
+note = "the same 72-site cylinder as the DMRG runs; ground state at T = 0.01 J (far below the cylinder's lowest triplet gap, ~0.2 J)"
+
+[[runs]]
+id = "sq-qmc-torus"
+model = "sq"
+cluster = {L = [16, 16], bc = "periodic"}
+codes = ["qmc_suite"]
+tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [0.5, 0.7071067811865476, 1.0, 1.4142135623730951, 2.0, 2.8284271247461903, 4.0, 5.656854249492381, 8.0, 11.313708498984761, 16.0]}}]
+options = {qmc_suite = {seeds = 16, sweeps = 100000, therm = 20000, timeout_s = 27000}}
+cpus = 1
+mem = "4G"
+time = "08:00:00"
+smoke = {cluster = {L = [4, 4], bc = "periodic"}, options = {qmc_suite = {seeds = 3, sweeps = 2000, therm = 500, timeout_s = 900}}, tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [2.0, 4.0, 8.0]}}]}
+note = "a 16 x 16 torus: at T >= 0.7 J the correlation length is below 2 lattice spacings, so it stands for the infinite lattice"
+
+[[runs]]
+id = "sq-nlce"
+model = "sq"
+codes = ["QED_NLCE_Spin"]
+tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [0.5, 0.7071067811865476, 1.0, 1.4142135623730951, 2.0, 2.8284271247461903, 4.0, 5.656854249492381, 8.0, 11.313708498984761, 16.0]}}]
+options = {QED_NLCE_Spin = {max_order = 11, timeout_s = 20000}}
+cpus = 4
+mem = "16G"
+time = "06:00:00"
+smoke = {options = {QED_NLCE_Spin = {max_order = 4, timeout_s = 900}}}
+
+[[runs]]
+id = "sq-cl-th"
+model = "sq"
+cluster = {L = [16, 16], bc = "periodic"}
+codes = ["Classical_MCMC_Spin"]
+tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [0.5, 0.7071067811865476, 1.0, 1.4142135623730951, 2.0, 2.8284271247461903, 4.0, 5.656854249492381, 8.0, 11.313708498984761, 16.0]}}]
+options = {Classical_MCMC_Spin = {spin_length = "quantum", pt_sweeps = 200000, timeout_s = 3000}}
+cpus = 12
+mem = "12G"
+time = "01:00:00"
+smoke = {cluster = {L = [4, 4], bc = "periodic"}, options = {Classical_MCMC_Spin = {pt_sweeps = 2000, timeout_s = 600}}, tasks = [{task = "thermodynamics", params = {observables = ["energy", "heat_capacity"], temperatures = [2.0, 4.0, 8.0]}}]}
+
+[[runs]]
+id = "sq-cl-gs"
+model = "sq"
+cluster = {L = [12, 6], bc = ["open", "periodic"]}
+codes = ["Classical_MCMC_Spin"]
+tasks = [{task = "ground_state", params = {observables = ["energy"]}}]
+options = {Classical_MCMC_Spin = {trials = 8, sweeps = 5000, timeout_s = 3000}}
+cpus = 1
+mem = "4G"
+time = "01:00:00"
+smoke = {cluster = {L = [3, 4], bc = ["open", "periodic"]}, options = {Classical_MCMC_Spin = {trials = 2, sweeps = 200, timeout_s = 600}}}
+
+# ---------------------------------------------------------------- the checks (fixed before the runs) -------------
+# kind agree: |a - b| <= 5 sqrt(sigma_a^2 + sigma_b^2) + 2 (delta_a + delta_b) + rtol max(|a|, |b|); kind bound:
+# a - b <= the same allowance; kind show: side by side, not judged, with the reason (spin_suite.crosscheck).
+
+[[checks]]
+id = "sq-e0-dmrg-qmc"
+kind = "agree"
+why = "The same 72-site cylinder: DMRG's variational ground state (bond dimension 1024; error at least the change from 512) and QMC at T = 0.01 J, far below the cylinder's lowest triplet gap (about 0.2 J), so both give the ground-state energy."
+a = {run = "sq-dmrg-gs", observable = "energy_per_site", partner = "sq-dmrg-gs-half"}
+b = {run = "sq-qmc-cyl", task = "ground_state", observable = "energy_per_site"}
+
+[[checks]]
+id = "sq-szz-dmrg-qmc"
+kind = "agree"
+why = "S^zz(q) at the Neel wavevector (1/2, 1/2) and at q = 0 on the same cylinder: the DMRG ground state lies in the S^z = 0 sector and is a singlet (Lieb-Mattis, equal sublattices), the same state QMC samples as T -> 0."
+a = {run = "sq-dmrg-gs", observable = "structure_factor", component = "zz", partner = "sq-dmrg-gs-half"}
+b = {run = "sq-qmc-cyl", task = "ground_state", observable = "structure_factor", component = "zz"}
+
+[[checks]]
+id = "sq-e-dmrg-qmc-cyl"
+kind = "agree"
+why = "The same 72-site cylinder at every temperature: DMRG purification (bond dimension 256, error twice its change from 128) and QMC (16 seeds); DMRG is judged only where that change is at most 1e-3 of the value (converged in bond dimension)."
+a = {run = "sq-dmrg-th", observable = "energy_per_site", converged_rtol = 1e-3}
+b = {run = "sq-qmc-cyl", task = "thermodynamics", observable = "energy_per_site"}
+
+[[checks]]
+id = "sq-c-dmrg-qmc-cyl"
+kind = "agree"
+why = "Heat capacity on the same cylinder; DMRG judged where its change from half the bond dimension is at most 1e-2 of the value."
+a = {run = "sq-dmrg-th", observable = "heat_capacity", converged_rtol = 1e-2}
+b = {run = "sq-qmc-cyl", task = "thermodynamics", observable = "heat_capacity"}
+
+[[checks]]
+id = "sq-e-nlce-qmc"
+kind = "agree"
+why = "The infinite lattice (NLCE, judged where its last two orders agree to 1e-3) against a 16 x 16 torus at T >= 0.7 J, where the correlation length is below 2 lattice spacings, so finite-size effects lie far below the statistical errors."
+a = {run = "sq-nlce", observable = "energy_per_site", converged_rtol = 1e-3}
+b = {run = "sq-qmc-torus", observable = "energy_per_site", window = {T_min = 0.7}}
+
+[[checks]]
+id = "sq-c-nlce-qmc"
+kind = "agree"
+why = "Heat capacity: NLCE judged where its last two orders agree to 1e-2; QMC on the 16 x 16 torus at T >= 0.7 J."
+a = {run = "sq-nlce", observable = "heat_capacity", converged_rtol = 1e-2}
+b = {run = "sq-qmc-torus", observable = "heat_capacity", window = {T_min = 0.7}}
+
+[[checks]]
+id = "sq-e0-bound"
+kind = "bound"
+why = "The quantum ground-state energy lies below every product state's energy; for bilinear exchange a product of spin coherent states has the classical energy with spin length S, so e_0 (DMRG) <= e_cl (annealing) on the same cylinder."
+a = {run = "sq-dmrg-gs", observable = "energy_per_site", partner = "sq-dmrg-gs-half"}
+b = {run = "sq-cl-gs", observable = "classical_energy_per_site"}
+
+[[checks]]
+id = "sq-e-classical"
+kind = "show"
+why = "Classical vectors of length sqrt(S(S+1)), not quantum spins: the energies agree only at leading order in J/T as T -> infinity, and differ at low T."
+a = {run = "sq-cl-th", observable = "classical_energy_per_site"}
+b = {run = "sq-qmc-torus", observable = "energy_per_site"}
+
+[[checks]]
+id = "sq-c-classical"
+kind = "show"
+why = "Classical heat capacity tends to 1 per site (two angular degrees of freedom, k_B / 2 each) as T -> 0; the quantum one to 0: they cannot agree at low T."
+a = {run = "sq-cl-th", observable = "classical_heat_capacity"}
+b = {run = "sq-qmc-torus", observable = "heat_capacity"}
+
+[[checks]]
+id = "tri-e0-bound"
+kind = "bound"
+why = "As sq-e0-bound, on the triangular cylinder: e_0 (DMRG) <= e_cl (annealing, spin length S)."
+a = {run = "tri-dmrg-gs", observable = "energy_per_site", partner = "tri-dmrg-gs-half"}
+b = {run = "tri-cl-gs", observable = "classical_energy_per_site"}
+
+[[checks]]
+id = "tri-e-nlce-dmrg"
+kind = "agree"
+why = "The infinite lattice (NLCE, judged where its last two orders agree to 1e-3) against the bulk of the circumference-6 cylinder (DMRG purification at 12 and 6 columns: (72 e_12 - 36 e_6)/36, so the open ends cancel) at T >= 1 J. A periodic direction of 6 sites matches the infinite lattice's high-temperature series through 5 bonds; at T >= 1 J (correlation length about one lattice spacing) the remainder is allowed as 2e-3 of the value (rtol, stated before the run). DMRG judged where its change from half the bond dimension is at most 1e-3 of the value."
+a = {run = "tri-nlce", observable = "energy_per_site", converged_rtol = 1e-3}
+b = {bulk = ["tri-dmrg-th-L12", "tri-dmrg-th-L6"], observable = "energy_per_site", converged_rtol = 1e-3, window = {T_min = 1.0}}
+rtol = 2e-3
+
+[[checks]]
+id = "tri-c-nlce-dmrg"
+kind = "agree"
+why = "Heat capacity as tri-e-nlce-dmrg: NLCE where its last two orders agree to 1e-2, the cylinder's bulk where DMRG's change from half the bond dimension is at most 1e-2, T >= 1 J, circumference allowance 1e-2 of the value."
+a = {run = "tri-nlce", observable = "heat_capacity", converged_rtol = 1e-2}
+b = {bulk = ["tri-dmrg-th-L12", "tri-dmrg-th-L6"], observable = "heat_capacity", converged_rtol = 1e-2, window = {T_min = 1.0}}
+rtol = 1e-2
+
+[[checks]]
+id = "tri-sq-dmrg-chi"
+kind = "show"
+why = "Convergence of the DMRG structure factor in bond dimension (1024 against 512) on the triangular cylinder; no other method gives S(q) of this frustrated model (QMC has a sign problem here; the classical adapter reports no S(q))."
+a = {run = "tri-dmrg-gs", observable = "structure_factor", component = "total"}
+b = {run = "tri-dmrg-gs-half", observable = "structure_factor", component = "total"}
+
+[[checks]]
+id = "tri-e-classical"
+kind = "show"
+why = "Classical vectors of length sqrt(S(S+1)) on a 12 x 12 torus against the infinite quantum lattice (NLCE): equal only at leading order in J/T as T -> infinity."
+a = {run = "tri-cl-th", observable = "classical_energy_per_site"}
+b = {run = "tri-nlce", observable = "energy_per_site"}
+
+[[checks]]
+id = "tri-c-classical"
+kind = "show"
+why = "Classical heat capacity against NLCE's: the classical limit has no gap or quantum suppression at low T."
+a = {run = "tri-cl-th", observable = "classical_heat_capacity"}
+b = {run = "tri-nlce", observable = "heat_capacity"}

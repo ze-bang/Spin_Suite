@@ -1,0 +1,6 @@
+{"format": "spin_model/1", "name": "three_site_zzz", "energy_unit": "J",
+ "N": 4, "S": 0.5,
+ "terms": [{"exchange": 1.0, "sites": [0, 1]}, {"exchange": 1.0, "sites": [1, 2]}, {"exchange": 1.0, "sites": [2, 3]},
+           {"c": 0.3, "ops": [["Sz", 0], ["Sz", 1], ["Sz", 2]]}],
+ "constant": 0.0,
+ "meta": {"purpose": "crafted refusal: a Heisenberg open chain (sign-free) plus one three-site S^z S^z S^z term; qmc-gsse takes terms on one or two sites only"}}

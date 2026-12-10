@@ -1,0 +1,39 @@
+# spin_suite cluster profile (template). Copy to ~/.config/spin_suite/profile.toml, or point $SPIN_SUITE_PROFILE at
+# it, and fill in your own paths. Keep it out of any public repository: it describes your machine.
+#
+# One table per code, named by the code's package. Each code is called as a separate process:
+#   bash -c '<setup lines>; exec <python> -c <probe> <args>'      (bash -lc with login_shell = true)
+# in an empty working folder, with PYTHONPATH, PYTHONHOME and VIRTUAL_ENV of the calling process removed.
+
+[codes.qmc_suite]
+login_shell = true                     # a clean login environment (needed for `module` on most clusters)
+timeout_s = 900
+setup = [
+  "module load python/3.11",
+  "source /path/to/venvs/qmc_suite/bin/activate",
+  "export QMC_CORE_DIR=/path/to/qmc_suite/build/python/qmc_suite",   # where the compiled core is, if not installed
+]
+python = "python"
+
+[codes.qmc_suite.pin]                   # the one frozen build this entry runs (spin-suite pins --check; docs/jobs.md)
+commit = "0123456789abcdef0123456789abcdef01234567"
+version = "1.1.0"
+path = "/path/to/frozen/qmc_suite-0123456"
+commit_file = "COMMIT"                 # a file under path that names the commit ("git" for a checkout)
+
+[codes.dmrg_suite]
+login_shell = true
+setup = [
+  "source /path/to/dmrg_suite/environment.sh",
+]
+
+[codes.dmrg_suite.env]                 # extra variables, set before the setup lines
+OMP_NUM_THREADS = "1"
+
+[cluster]                              # batch jobs (spin-suite submit; docs/jobs.md)
+account = "my-account"
+runs_dir = "/path/to/campaigns"
+suite_setup = ["module load python/3.11", "export PYTHONPATH={suite}:/path/to/spin_model"]
+mem_per_core_gb = 4                    # memory billed as cores: one core per this many GB
+max_core_hours = 500                   # submit refuses a campaign that could bill more
+register = "echo registered {campaign}: {job_ids}"   # printed after submitting, never run

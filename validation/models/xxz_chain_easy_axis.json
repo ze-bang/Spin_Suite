@@ -1,0 +1,7 @@
+{"format": "spin_model/1", "name": "xxz_chain_easy_axis", "energy_unit": "J",
+ "description": "Spin-1/2 XXZ chain with easy-axis anisotropy: H = J sum_i [S^x_i S^x_{i+1} + S^y_i S^y_{i+1} + Delta S^z_i S^z_{i+1}], J = 1, Delta = 2 (gapped, Ising-like); 10-site ring.",
+ "lattice": {"vectors": [[1.0]], "basis": [{"pos": [0.0], "S": 0.5}]},
+ "cluster": {"L": [10], "bc": "periodic"},
+ "bonds": {"nn": {"shell": 1}},
+ "terms": [{"on": "nn", "exchange": [1.0, 1.0, 2.0]}],
+ "meta": {"params": {"J": 1.0, "Delta": 2.0}, "purpose": "spin_suite tier 0"}}

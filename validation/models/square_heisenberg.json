@@ -1,0 +1,7 @@
+{"format": "spin_model/1", "name": "square_heisenberg", "energy_unit": "J",
+ "description": "Spin-1/2 Heisenberg antiferromagnet on the square lattice: H = J sum_<ij> S_i . S_j, nearest neighbours, J = 1; 4 x 4 torus by default (tier 1 runs it on a cylinder 6 sites around and on a 16 x 16 torus). Sign-free (bipartite: the sublattice rotation makes every off-diagonal weight positive), so QMC joins DMRG, NLCE and classical Monte Carlo.",
+ "lattice": {"vectors": [[1.0, 0.0], [0.0, 1.0]], "basis": [{"pos": [0.0, 0.0], "S": 0.5}]},
+ "cluster": {"L": [4, 4], "bc": "periodic"},
+ "bonds": {"J": {"shell": 1}},
+ "terms": [{"on": "J", "exchange": 1.0}],
+ "meta": {"params": {"J": 1.0}}}

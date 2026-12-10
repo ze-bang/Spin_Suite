@@ -1,0 +1,7 @@
+{"format": "spin_model/1", "name": "heisenberg_chain_open", "energy_unit": "J",
+ "description": "Spin-1/2 Heisenberg chain, open ends: H = J sum_i S_i . S_{i+1}, J = 1; 10 sites. Tier 0's low-temperature thermodynamics case (T down to J/16, below the finite-size gap) and a dynamics case.",
+ "lattice": {"vectors": [[1.0]], "basis": [{"pos": [0.0], "S": 0.5}]},
+ "cluster": {"L": [10], "bc": "open"},
+ "bonds": {"nn": {"shell": 1}},
+ "terms": [{"on": "nn", "exchange": 1.0}],
+ "meta": {"params": {"J": 1.0}, "purpose": "spin_suite tier 0: low-temperature thermodynamics"}}

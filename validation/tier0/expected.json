@@ -1,0 +1,16 @@
+{"_doc": "Crafted refusals (validation/tier0/check.py): for each model, code and task, the verdict the planner must give, and words that must appear in the reasons (a cannot) or in the named engine's own verdict. Words are the codes' own refusal wording (qmc_suite validation/gsse/params.py REFUSED; dmrg_suite block2 and itensors checks).",
+ "three_site_zzz": [
+   {"code": "qmc_suite", "task": "thermodynamics", "can": false, "words": ["qmc-gsse:", "three or more sites"]},
+   {"code": "dmrg_suite", "task": "ground_state", "can": true, "engine": "tenpy/U1:Sz"}],
+ "frustrated_xy_triangle": [
+   {"code": "qmc_suite", "task": "thermodynamics", "can": false, "words": ["qmc-gsse:", "frustrated"]},
+   {"code": "qmc_suite", "task": "ground_state", "engine_verdict": ["qmc-gsse", false, "frustrated"]},
+   {"code": "dmrg_suite", "task": "ground_state", "can": true}],
+ "spin2_chain": [
+   {"code": "dmrg_suite", "task": "ground_state", "can": true, "engine": "tenpy/U1:Sz",
+    "engine_verdict": ["block2/U1:Sz", false, "spin 1/2 on every site only"]},
+   {"code": "dmrg_suite", "task": "ground_state", "engine_verdict": ["block2/SU2", false, "spin 1/2 on every site only"]},
+   {"code": "dmrg_suite", "task": "spectrum", "engine_verdict": ["block2/U1:Sz", false, "spin 1/2 on every site only"]},
+   {"code": "qmc_suite", "task": "thermodynamics", "can": true, "engine": "qmc-gsse",
+    "engine_verdict": ["qmc-sse", false, ""]}]
+}

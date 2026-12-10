@@ -1,0 +1,7 @@
+{"format": "spin_model/1", "name": "xx_chain_open", "energy_unit": "J",
+ "description": "Spin-1/2 XX chain, open ends: H = J sum_i [S^x_i S^x_{i+1} + S^y_i S^y_{i+1}], J = 1; 10 sites. Free fermions by the Jordan-Wigner map: the quench from the Neel state and S^zz(q, omega) have closed forms (tier 0: the quench with an exact answer, the dynamics case with a known S(q, omega)).",
+ "lattice": {"vectors": [[1.0]], "basis": [{"pos": [0.0], "S": 0.5}]},
+ "cluster": {"L": [10], "bc": "open"},
+ "bonds": {"nn": {"shell": 1}},
+ "terms": [{"on": "nn", "exchange": [1.0, 1.0, 0.0]}],
+ "meta": {"params": {"J": 1.0}, "purpose": "spin_suite tier 0: exact quench and dynamics (free fermions)"}}

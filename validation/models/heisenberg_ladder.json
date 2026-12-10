@@ -1,0 +1,7 @@
+{"format": "spin_model/1", "name": "heisenberg_ladder", "energy_unit": "J",
+ "description": "Spin-1/2 two-leg Heisenberg ladder: H = J_leg sum S_{i,a} . S_{i+1,a} + J_rung sum S_{i,1} . S_{i,2}, J_leg = J_rung = 1; 5 rungs, open along the legs (10 sites). Bipartite, so sign-free for quantum Monte Carlo; a quasi-one-dimensional lattice with two basis sites for NLCE.",
+ "lattice": {"vectors": [[1.0, 0.0], [0.0, 1.0]], "basis": [{"pos": [0.0, 0.0], "S": 0.5}, {"pos": [0.0, 1.0], "S": 0.5}]},
+ "cluster": {"L": [5, 1], "bc": ["open", "open"]},
+ "bonds": {"leg": {"pairs": [[0, 0, [1, 0]], [1, 1, [1, 0]]]}, "rung": {"pairs": [[0, 1, [0, 0]]]}},
+ "terms": [{"on": "leg", "exchange": 1.0}, {"on": "rung", "exchange": 1.0}],
+ "meta": {"params": {"J_leg": 1.0, "J_rung": 1.0}, "purpose": "spin_suite tier 0"}}

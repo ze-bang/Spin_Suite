@@ -1,0 +1,6 @@
+{"format": "spin_model/1", "name": "frustrated_xy_triangle", "energy_unit": "J",
+ "N": 3, "S": 0.5,
+ "terms": [{"exchange": [1.0, 1.0, 0.0], "sites": [0, 1]}, {"exchange": [1.0, 1.0, 0.0], "sites": [1, 2]},
+           {"exchange": [1.0, 1.0, 0.0], "sites": [0, 2]}],
+ "constant": 0.0,
+ "meta": {"purpose": "crafted refusal: antiferromagnetic XY exchange around a triangle; the hop signs around the odd cycle are frustrated (no pi rotation removes them)"}}

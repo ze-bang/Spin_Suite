@@ -1,0 +1,12 @@
+{"_doc": "Tier 0 (tier0.py): failures that belong to a code, not to the suite. A code's support/1 answer says it can run the task, and its run then fails. The fix belongs to that code's maintainers. The suite reports the failure and does not work around it. A FAIL row of tier 0 for this case, code and task, whose error contains every 'match' string, is reported as KNOWN-ISSUE with 'what' and does not fail tier 0. An entry that no longer fails is reported as KNOWN-ISSUE-GONE: remove it once the code's fix is in the suite's frozen build. 'seen_with' names the code commit the failure was seen with. An entry of kind 'disagree' (default kind 'fail') excuses a DISAGREE row instead: only for its 'observables', and only while every point of the task is unvalidated by the code's own record with every 'match' string in its why_not, so a converged answer that disagrees stays DISAGREE.",
+ "issues": [
+  {"case": "dimer_field", "code": "dmrg_suite", "tasks": ["ground_state", "spectrum"],
+   "match": ["get_sweep_schedule", "assert L > n"],
+   "seen_with": "dmrg_suite 2147f15 on its v1.0.0 environment",
+   "what": "dmrg_suite's support/1 answer names TeNPy for ground_state and spectrum on a 2-site model, but TeNPy's two-site DMRG needs more than 2 sites (tenpy.algorithms.mps_common.get_sweep_schedule asserts L > 2)"},
+  {"kind": "disagree", "case": "square_ring_exchange", "code": "dmrg_suite", "tasks": ["ground_state", "spectrum"],
+   "observables": ["gap", "level_energies"],
+   "match": ["not converged"],
+   "seen_with": "dmrg_suite 2147f15 (TeNPy backend) on its v1.0.0 environment; reported to its maintainers",
+   "what": "dmrg_suite's second level in the S^z = 0 sector of the 3 x 4 periodic ring-exchange cluster does not converge: at an exact bond dimension (no discarded weight) its energy still changes by ~1e-4 per sweep after 24 to 96 final sweeps and lands 2e-5 to 3e-4 above exact diagonalization, varying from run to run; dmrg_suite's sweep record shows it and the adapter marks the point not converged"}
+ ]}

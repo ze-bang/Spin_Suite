@@ -1,0 +1,56 @@
+# spin_suite release manifest: the code versions that pass the shared test together (docs/jobs.md).
+# A release of the suite is this list. Each code keeps its own repository and release pace; a run whose environment
+# does not match this list is still run, and its result file says so (environment.release_match).
+# Commits are each code's development commits; "public" names the code's public copy.
+
+[suite]
+version = "1.0.0"
+status = "release"          # every tier below passed with exactly these code commits ("candidate" until then)
+
+[spin_model]
+version = "1.0.0"
+commit = "31e2dddc8a50436ae7ae5eaec6d481b1dbd147e6"
+public = "spin_model"
+
+[codes.qmc_suite]
+method = "QMC"
+version = "1.1.0"
+commit = "02b8d6febeb10438ffe8f7ebb72c6f1f61aa9b32"
+public = "QMC_Spin"
+build = "frozen copy: python/ and vendor/ at this commit, the compiled core and the qmc-* programs built from it"
+
+[codes.dmrg_suite]
+method = "DMRG"
+version = "1.1.0"
+commit = "2147f15cf48917f6368ec93bc33584901143d101"
+public = "DMRG_Spin"
+build = "source freeze at this commit, on the Python environment of the frozen 1.0.0 build (bd7e89bc)"
+uses = { environment = "bd7e89bc75946821acd5a3315005870cb423cb63" }
+
+[codes.QED_NLCE_Spin]
+method = "NLCE"
+version = "0.1.0"
+commit = "6b1a45be07d98f11dfb762ab512f0d67ee8e3763"
+public = "QED_NLCE_Spin"
+build = "source export at this commit (branch with the support/1 answer), on QED_Spin's snapshot below"
+uses = { QED_Spin = "1b4db6b90099f86d0e22daf812b91b45a4c0ad92" }
+
+[codes.Classical_MCMC_Spin]
+method = "classical Monte Carlo"
+version = "4cad0a0"
+commit = "4cad0a0b52d0979015357a4d6600ec0f36f08479"
+public = "Classical_MCMC_Spin"
+build = "one spin_solver binary built from this commit (branch with the support/1 answer)"
+
+[codes.QED_Spin]
+method = "ED"
+version = "0.7.1"
+commit = "1b4db6b90099f86d0e22daf812b91b45a4c0ad92"
+public = "QED_Spin"
+connected = false           # does not answer support/1 yet; used here only as QED_NLCE_Spin's solver
+build = "snapshot of this commit (0.7.1 + Krylov iteration budget)"
+
+[validation]
+tier0 = { result = "PASS", date = "2026-12-10", suite = "4a6be8a", record = "VALIDATION.txt, stage U2" }
+tier1 = { result = "PASS", date = "2026-12-10", suite = "fe48a28", record = "VALIDATION.txt, stage U3" }
+# Both tiers ran with exactly the code commits above (tier 0 with suite 0.2.0, tier 1 with 0.3.0); docs/validation.md.
