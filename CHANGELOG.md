@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.2
+Continuous integration, documentation and one fix: no change to the adapters' defaults, the comparison rules or any
+number a run gives.
+- Fix: a relative output folder (`spin-suite run ... --out out/ground_state`, as in the README's command list, or
+  `tier0.py out/tier0`) made every task a code can do fail with "the call exited with code 1 and wrote no answer"
+  (FileNotFoundError for request.json): the code's process starts inside its run folder and was handed that
+  folder's relative path again. The run folder and the answer file are now passed as absolute paths
+  (`Adapter.call_runner`, `profile.call_python`); an absolute output folder, as in `run_small.sh`, runs as before.
+  Found by the integration workflow's first dry run; tests/test_adapters.py `test_call_with_a_relative_run_folder`.
+- New workflow `.github/workflows/integration.yml`: installs QMC_Spin 1.2.0 and DMRG_Spin 1.2.0 from their GitHub
+  tags, each in its own environment, exactly as the README's "Install" says, and runs tier 0's integration subset
+  (`validation/tier0/integration.json`: a frustrated square-lattice cluster that quantum Monte Carlo refuses for
+  its sign problem, a two-spin model, a spin-1 chain; every task asked of both codes). It fails on any FAIL or
+  DISAGREE, or on a verdict other than the subset expects, and keeps tier0.json as an artifact. It runs weekly, by
+  hand, and on pushes to main that touch the adapters, the planner, the release manifest or the workflow, so that a
+  code release or a dependency release (TeNPy, numpy) that breaks the suite shows up. The plain CI still installs
+  no simulation code.
+- `validation/tier0/integration.py` (the subset's tier0.py arguments and its judge); tests/test_integration_ci.py.
+- docs/validation.md: what the integration workflow checks, and that GitHub turns a scheduled workflow off after
+  60 days without a commit.
+
 ## 1.0.1 (first public release)
 1.0.0 was never made public; 1.0.1 is the first public version. It changes the validation harness and the
 documentation only: the adapters, their defaults and the comparison rules are those of 1.0.0, so a run gives the same

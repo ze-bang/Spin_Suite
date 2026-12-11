@@ -176,7 +176,7 @@ def call_python(ce: CodeEnv, probe_source: str, args, workdir: str | None = None
     limit = timeout_s or ce.timeout_s
 
     def go(folder):
-        out = Path(folder) / "out.json"
+        out = Path(folder).absolute() / "out.json"     # the probe starts in ``folder``: a relative path would miss it
         argv = ["bash", "-lc" if ce.login_shell else "-c", shell_script(ce), "spin_suite-probe", str(out),
                 *[str(a) for a in args]]
         try:

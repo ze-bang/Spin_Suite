@@ -222,3 +222,40 @@ def test_call_failure_is_an_error_not_an_answer():
         prof.call_python(ce, "import sys; sys.exit(3)", [])
     with raises(prof.CallError, match="wrote no answer"):
         prof.call_python(ce, "pass", [])
+
+
+def test_call_with_a_relative_run_folder():
+    """A relative run folder (``spin-suite run --out out/x``, or tier 0 given ``out/tier0``) reaches the code. Before
+    1.0.2 the runner, started inside the run folder, was handed that folder's relative path again and found no
+    request.json, so every task a code could do failed (the integration workflow's first dry check, 2026-12-11)."""
+    import json
+    import tempfile
+    from pathlib import Path
+
+    from spin_suite.adapters.base import Adapter, RunRequest
+    runner = ("import json, os, sys\n"
+              "out, req_path = sys.argv[1], sys.argv[2]\n"
+              "json.dump({'x': json.load(open(req_path))['x'], 'cwd': os.getcwd()}, open(out, 'w'))\n")
+
+    class Fake(Adapter):
+        code = "fake"
+
+        def runner_source(self):
+            return runner
+
+    ce = prof.CodeEnv("fake", python=sys.executable, timeout_s=60)
+    profile = prof.Profile(path=None, codes={"fake": ce})
+    here = os.getcwd()
+    with tempfile.TemporaryDirectory() as tmp:
+        os.chdir(tmp)
+        try:
+            req = RunRequest(ref=None, answer=None, workdir=Path("out") / "case-fake.work")
+            rec = Fake().call_runner(req, None, profile, {"x": 7}, "fake-ground_state")
+            direct = prof.call_python(ce, "import json, sys; json.dump({'ok': 1}, open(sys.argv[1], 'w'))", [],
+                                      cwd="probe/folder")
+        finally:
+            os.chdir(here)
+        d = Path(tmp) / "out" / "case-fake.work" / "fake-ground_state"
+        assert rec["x"] == 7 and os.path.samefile(rec["cwd"], d)
+        assert all((d / f).is_file() for f in ("request.json", "out.json", "stderr.txt"))
+        assert json.loads(direct.output) == {"ok": 1} and (Path(tmp) / "probe" / "folder" / "out.json").is_file()

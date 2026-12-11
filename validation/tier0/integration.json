@@ -1,0 +1,43 @@
+{"_doc": "Tier 0's integration subset (.github/workflows/integration.yml; integration.py reads this file): a few cases of cases.json that a fresh install of the public QMC_Spin and DMRG_Spin releases, each in its own environment, runs through the suite on a 4-core machine in minutes, and the verdicts tier0.py must give for them. Together they cover both codes' 'can' (the run, its suite.result/1 file and its comparison with the reference exact diagonalization: AGREE) and 'cannot' (REFUSED with the code's reason) for every task, an adapter limit (LIMIT), a two-site model, a spin-1 chain and a frustrated 2D lattice. 'reason': words that the refusal's reason must contain. Rows not listed here (KNOWN-ISSUE-GONE, SKIPPED, NO-REFERENCE) are printed and not judged; a FAIL or DISAGREE row anywhere fails. Cases left out for time: tfim_chain and spin2_chain (quantum Monte Carlo ground state at a temperature far below the gap: 20-30 minutes on one core), the chains with DMRG thermodynamics of 12 sites (up to 30 minutes).",
+ "codes": ["qmc_suite", "dmrg_suite"],
+ "cases": {
+  "square_j1j2": {
+   "what": "spin-1/2 J1-J2 model on a 3 x 4 periodic square cluster (12 sites): frustrated, so quantum Monte Carlo refuses for its sign problem; DMRG runs the ground state and the spectrum",
+   "expect": [
+    {"code": "qmc_suite", "task": "ground_state", "status": "REFUSED", "reason": "sign problem"},
+    {"code": "qmc_suite", "task": "spectrum", "status": "REFUSED", "reason": "sign problem"},
+    {"code": "qmc_suite", "task": "thermodynamics", "status": "REFUSED", "reason": "sign problem"},
+    {"code": "qmc_suite", "task": "classical_order", "status": "REFUSED"},
+    {"code": "dmrg_suite", "task": "ground_state", "status": "AGREE"},
+    {"code": "dmrg_suite", "task": "spectrum", "status": "AGREE"},
+    {"code": "dmrg_suite", "task": "classical_order", "status": "REFUSED"}
+   ]},
+  "dimer_field": {
+   "what": "two spins 1/2 in a field: the quantum Monte Carlo ground state (qmc-gsse at low temperature), spectrum and thermodynamics; DMRG on the smallest model it accepts, including a quench",
+   "expect": [
+    {"code": "qmc_suite", "task": "ground_state", "status": "AGREE"},
+    {"code": "qmc_suite", "task": "spectrum", "status": "AGREE"},
+    {"code": "qmc_suite", "task": "thermodynamics", "status": "AGREE"},
+    {"code": "qmc_suite", "task": "quench", "status": "REFUSED", "reason": "real-time"},
+    {"code": "qmc_suite", "task": "classical_order", "status": "REFUSED"},
+    {"code": "dmrg_suite", "task": "ground_state", "status": "AGREE"},
+    {"code": "dmrg_suite", "task": "spectrum", "status": "AGREE"},
+    {"code": "dmrg_suite", "task": "thermodynamics", "status": "AGREE"},
+    {"code": "dmrg_suite", "task": "quench", "status": "AGREE"},
+    {"code": "dmrg_suite", "task": "classical_order", "status": "REFUSED"}
+   ]},
+  "spin1_chain_d": {
+   "what": "spin-1 chain with single-ion anisotropy, 6 sites, periodic: quantum Monte Carlo spectrum and thermodynamics, its ground state an adapter limit (S^zz(q) inside a sector); DMRG ground state, spectrum, thermodynamics and the dynamical structure factor",
+   "expect": [
+    {"code": "qmc_suite", "task": "ground_state", "status": "LIMIT"},
+    {"code": "qmc_suite", "task": "spectrum", "status": "AGREE"},
+    {"code": "qmc_suite", "task": "thermodynamics", "status": "AGREE"},
+    {"code": "qmc_suite", "task": "dynamics", "status": "REFUSED", "reason": "real-frequency"},
+    {"code": "qmc_suite", "task": "classical_order", "status": "REFUSED"},
+    {"code": "dmrg_suite", "task": "ground_state", "status": "AGREE"},
+    {"code": "dmrg_suite", "task": "spectrum", "status": "AGREE"},
+    {"code": "dmrg_suite", "task": "thermodynamics", "status": "AGREE"},
+    {"code": "dmrg_suite", "task": "dynamics", "status": "AGREE"},
+    {"code": "dmrg_suite", "task": "classical_order", "status": "REFUSED"}
+   ]}
+ }}

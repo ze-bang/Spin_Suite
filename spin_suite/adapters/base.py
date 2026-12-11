@@ -86,8 +86,9 @@ class Adapter:
     def call_runner(self, req: RunRequest, task, profile: prof.Profile, request: dict, folder: str,
                     timeout_s: float | None = None) -> dict:
         """Run this adapter's runner in the code's environment, in ``req.workdir/folder``, on ``request`` (written
-        to request.json there); the runner's JSON record (out.json) as a dict."""
-        d = Path(req.workdir) / folder
+        to request.json there); the runner's JSON record (out.json) as a dict. The folder is made absolute: the runner
+        starts inside it, so a relative run folder (``spin-suite run --out out/x``) would name its request twice."""
+        d = Path(req.workdir).absolute() / folder
         d.mkdir(parents=True, exist_ok=True)
         (d / "request.json").write_text(json.dumps(request, indent=1, default=str))
         ce = profile.env_for(self.code)

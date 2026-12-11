@@ -1,0 +1,92 @@
+name: Integration
+
+# The suite with the code releases a user installs: QMC_Spin and DMRG_Spin from their GitHub tags, each in its own
+# environment, exactly as the README's "Install" says, and the suite from this checkout. It runs tier 0's integration
+# subset (validation/tier0/integration.json: three small models; every task asked of both codes, each "can" run and
+# compared with exact diagonalization, each "cannot" with its reason) and fails on any FAIL or DISAGREE, or on any
+# verdict other than the one the subset expects (for example a code that should answer but reports an error). It
+# catches a code release, or a release of a dependency (TeNPy, numpy, scipy, h5py), that breaks how the suite plans
+# with or runs the codes. The plain CI (ci.yml) installs no simulation code.
+#
+# Weekly, by hand (Actions tab, "Run workflow"), and on pushes to main that touch the adapters, the planner, the release
+# manifest, the subset or this file. GitHub turns a scheduled workflow off after 60 days without a commit to the
+# repository; the weekly run then needs turning on again (Actions tab, "Enable workflow") or a new commit.
+on:
+  schedule:
+    - cron: "17 6 * * 1"            # Mondays 06:17 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "spin_suite/adapters/**"
+      - "spin_suite/plan.py"
+      - "spin_suite/support.py"
+      - "spin_suite/manifest.toml"
+      - "validation/tier0/integration.json"
+      - "validation/tier0/integration.py"
+      - "examples/square_heisenberg/profile.example.toml"
+      - ".github/workflows/integration.yml"
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tier0-subset:
+    # Public repository only (minutes on a private one are billed).
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      OMP_NUM_THREADS: "1"
+      SPIN_SUITE_THREADS: "1"
+      MPLBACKEND: Agg
+      # The README's install lines (tests/test_integration_ci.py checks that they are the same).
+      QMC_SPIN: "qmc-spin @ git+https://github.com/ze-bang/QMC_Spin@v1.2.0"
+      DMRG_SPIN: "dmrg-spin[tenpy,models] @ git+https://github.com/ze-bang/DMRG_Spin@v1.2.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the suite (this checkout)
+        run: python -m pip install ".[plot]"
+      - name: Install QMC_Spin and DMRG_Spin, each in its own environment; the profile
+        run: |
+          python -m venv ~/venvs/qmc  && ~/venvs/qmc/bin/pip install "$QMC_SPIN"
+          python -m venv ~/venvs/dmrg && ~/venvs/dmrg/bin/pip install "$DMRG_SPIN"
+          cp examples/square_heisenberg/profile.example.toml ~/spin_suite_profile.toml
+          echo "SPIN_SUITE_PROFILE=$HOME/spin_suite_profile.toml" >> "$GITHUB_ENV"
+      - name: Versions installed
+        run: |
+          mkdir -p out
+          python -m pip freeze > out/pip-freeze-suite.txt
+          ~/venvs/qmc/bin/pip freeze > out/pip-freeze-qmc.txt
+          ~/venvs/dmrg/bin/pip freeze > out/pip-freeze-dmrg.txt
+          grep -iE '^(spin|qmc|dmrg|physics-tenpy|numpy|scipy|h5py)' out/pip-freeze-*.txt
+      - name: Tier 0, integration subset
+        run: |
+          set +e
+          python validation/tier0/tier0.py out/tier0 --workers 4 $(python validation/tier0/integration.py args) \
+            2>&1 | tee out/tier0.txt
+          echo "TIER0_EXIT=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
+      - name: Judge (no FAIL or DISAGREE; every expected verdict)
+        run: |
+          python validation/tier0/integration.py check out/tier0/tier0.json
+          test "$TIER0_EXIT" = 0
+      - name: Upload tier0.json
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: tier0-integration
+          path: |
+            out/tier0/tier0.json
+            out/tier0.txt
+            out/pip-freeze-*.txt
+          if-no-files-found: warn

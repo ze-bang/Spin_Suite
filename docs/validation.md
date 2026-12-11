@@ -123,3 +123,36 @@ Both tiers need the codes installed and a profile ([profile.md](profile.md)); bo
 
 Tier 0 prints one RESULT line per case and check and a final RESULT line, and writes one comparison table and figure
 per case; tier 1's after job writes the cross-method report (`spin-suite crosscheck`).
+
+## Continuous integration with the codes installed
+
+The plain CI ([ci.yml](../.github/workflows/ci.yml)) runs the unit tests, the command line and the worked example
+with the reference exact diagonalization only; it installs no simulation code. The integration workflow
+([integration.yml](../.github/workflows/integration.yml)) installs QMC_Spin and DMRG_Spin from the GitHub tags that
+the README's install lines name, each in its own environment and exactly as the README says (Python 3.12, one thread
+per process), and runs tier 0's integration subset:
+
+    python validation/tier0/tier0.py out/tier0 --workers 4 $(python validation/tier0/integration.py args)
+    python validation/tier0/integration.py check out/tier0/tier0.json
+
+The subset ([integration.json](../validation/tier0/integration.json)) is three cases of tier 0, each with every task
+asked of both codes:
+
+| case | what it checks |
+|---|---|
+| `square_j1j2` (spin-1/2 J1-J2 model, 3 x 4 periodic square cluster) | quantum Monte Carlo refuses ground state, spectrum and thermodynamics for the sign problem; DMRG's ground state and spectrum agree with exact diagonalization |
+| `dimer_field` (two spins 1/2 in a field) | quantum Monte Carlo's ground state, spectrum and thermodynamics agree; DMRG on the smallest model it accepts, with a quench, agrees |
+| `spin1_chain_d` (spin-1 chain with single-ion anisotropy, 6 sites, periodic) | quantum Monte Carlo's spectrum and thermodynamics agree and its ground state is an adapter limit; DMRG's ground state, spectrum, thermodynamics and dynamical structure factor agree |
+
+The job fails on any FAIL or DISAGREE row, and on any verdict other than the one the subset expects (for example a
+code that should answer but reports an error, or a refusal for another reason). It uploads tier0.json, tier 0's log
+and each environment's `pip freeze` as an artifact. It runs weekly, by hand (Actions tab, "Run workflow"), and on
+pushes to main that touch the adapters, the planner, the release manifest, the subset or the workflow, so that a
+release of QMC_Spin or DMRG_Spin, or of a package they use (TeNPy, numpy, scipy, h5py), that breaks how the suite
+plans with or runs them shows up within a week. GitHub turns a scheduled workflow off after 60 days without a commit
+to the repository; the weekly run then needs turning on again (Actions tab, "Enable workflow") or a new commit.
+
+Before 1.0.2 was released, the workflow's own steps were run on a 4-core Linux machine with Python 3.12 (numpy
+2.5.5, scipy 1.18.1, TeNPy 1.1.1 as pip resolved them on 2026-12-11): all 27 expected verdicts, no FAIL or
+DISAGREE, tier 0 in about 2 minutes and the whole job in about 4. That run also found the relative-folder bug fixed
+in 1.0.2 (CHANGELOG), which the workflow now guards against by calling tier 0 with a relative output folder.

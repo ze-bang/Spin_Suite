@@ -29,7 +29,7 @@ figure: examples/square_heisenberg.
 """
 from __future__ import annotations
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 
 from . import observables, plan, result, support, tasks  # noqa: E402  (modules; the planner is spin_suite.plan.plan)
 
