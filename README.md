@@ -42,13 +42,17 @@ comparison. To run a method, install its code in **its own environment** (their 
 builds, JAX, TeNPy), following that code's README, and tell the suite where each environment is in a small
 **profile** file ([docs/profile.md](docs/profile.md)). For the worked example below, two Python environments:
 
-    python -m venv ~/venvs/qmc  && ~/venvs/qmc/bin/pip install "qmc-spin @ git+https://github.com/ze-bang/QMC_Spin"
-    python -m venv ~/venvs/dmrg && ~/venvs/dmrg/bin/pip install "dmrg-spin[tenpy] @ git+https://github.com/ze-bang/DMRG_Spin"
+    python -m venv ~/venvs/qmc  && ~/venvs/qmc/bin/pip install "qmc-spin @ git+https://github.com/ze-bang/QMC_Spin@v1.2.0"
+    python -m venv ~/venvs/dmrg && ~/venvs/dmrg/bin/pip install "dmrg-spin[tenpy,models] @ git+https://github.com/ze-bang/DMRG_Spin@v1.2.0"
     cp examples/square_heisenberg/profile.example.toml ~/spin_suite_profile.toml
     export SPIN_SUITE_PROFILE=~/spin_suite_profile.toml
 
-The code versions this release was tested with are listed by `spin-suite manifest`. A code that is not installed is
-reported by the planner as an error for that code, and the others still run.
+DMRG_Spin's `models` extra installs `spin_model`, without which it cannot read a model file. QMC_Spin 1.2.0 and
+DMRG_Spin 1.2.0 are the first public versions that answer the planner's question (`support/1`); with 1.1.0 the
+planner reports an error for that code. Spin_Suite 1.0.1 was tested with these two releases (tier 0 from a fresh
+install, [docs/validation.md](docs/validation.md)); the development commits of every code its tiers 0 and 1 ran with
+are listed by `spin-suite manifest`. A code that is not installed is reported by the planner as an error for that
+code, and the others still run.
 
 ## Worked example: one model, every method, one figure
 

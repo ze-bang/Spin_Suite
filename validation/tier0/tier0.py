@@ -16,7 +16,8 @@ before the run):
   known        a FAIL that known_issues.json lists (a code says "can" and then fails: that code's own bug, reported to
                its maintainers; the suite does not work around it) is reported as KNOWN-ISSUE, with the entry's
                description, and does not fail tier 0; an entry that no longer fails is reported as KNOWN-ISSUE-GONE
-               (remove it). Both are counted in the final RESULT line. An entry of kind "disagree" does the same for
+               (remove it); an entry whose code is not run on the case (--codes, the case's "codes") is not
+               judged. Both are counted in the final RESULT line. An entry of kind "disagree" does the same for
                a DISAGREE row, only for its observables and only while every point of that task carries the code's
                own "not converged" (validation status unvalidated, the entry's 'match' strings in its why_not): a
                converged answer that disagrees stays DISAGREE.
@@ -212,12 +213,14 @@ def failed_verdict(known, case, code, task, error) -> tuple:
     return (code, task, "KNOWN-ISSUE", f"{k['what']} (seen with {k['seen_with']}); the error contains {found}"[:400])
 
 
-def gone_verdicts(known, case, final) -> list:
-    """KNOWN-ISSUE-GONE rows for this case's entries whose task did not fail with that issue this time."""
+def gone_verdicts(known, case, final, codes=None) -> list:
+    """KNOWN-ISSUE-GONE rows for this case's entries whose task did not fail with that issue this time. ``codes``: the
+    codes run on this case (``case_codes``); an entry of a code not among them is not judged (it was not run, so its
+    issue can be neither seen nor gone). None: every entry's code was run."""
     hit = {(who, t) for who, t, st, _ in final if st == "KNOWN-ISSUE"}
     out = []
     for k in known:
-        if k["case"] != case:
+        if k["case"] != case or (codes is not None and k["code"] not in codes):
             continue
         for t in k["tasks"]:
             if (k["code"], t) not in hit:
@@ -398,7 +401,7 @@ def judge(c, results, codes, out, known=()) -> tuple:
         else:
             why = "; ".join(sorted({rw.detail for rw in mine_rows}))[:300] or "no observable to compare"
             final.append((who, t, "RAN-UNCOMPARED", why))
-    final += gone_verdicts(known, name, final)
+    final += gone_verdicts(known, name, final, case_codes(c, codes))
     return final, rows, cf
 
 

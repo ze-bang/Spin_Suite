@@ -6,7 +6,7 @@ message: >-
   If you use this software in your research, please cite it as below, and also cite the codes whose results you
   use (QMC_Spin, DMRG_Spin, QED_NLCE_Spin, Classical_MCMC_Spin, QED_Spin, spin_model; each lists its own citation).
 type: software
-version: "1.0.0"
+version: "1.0.1"
 date-released: "2026-12-10"
 url: "https://github.com/ze-bang/Spin_Suite"
 repository-code: "https://github.com/ze-bang/Spin_Suite"

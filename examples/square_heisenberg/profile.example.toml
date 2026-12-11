@@ -2,8 +2,8 @@
 # SPIN_SUITE_PROFILE at it (or save it as ~/.config/spin_suite/profile.toml).
 #
 # One Python environment per code, each with one code installed (README.md, "Install"):
-#   python -m venv ~/venvs/qmc  && ~/venvs/qmc/bin/pip install "qmc-spin @ git+https://github.com/ze-bang/QMC_Spin"
-#   python -m venv ~/venvs/dmrg && ~/venvs/dmrg/bin/pip install "dmrg-spin[tenpy] @ git+https://github.com/ze-bang/DMRG_Spin"
+#   python -m venv ~/venvs/qmc  && ~/venvs/qmc/bin/pip install "qmc-spin @ git+https://github.com/ze-bang/QMC_Spin@v1.2.0"
+#   python -m venv ~/venvs/dmrg && ~/venvs/dmrg/bin/pip install "dmrg-spin[tenpy,models] @ git+https://github.com/ze-bang/DMRG_Spin@v1.2.0"
 # The suite runs each code as a separate process: bash -c '<setup lines>; exec python ...'.
 
 [codes.qmc_suite]

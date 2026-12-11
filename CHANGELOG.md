@@ -1,6 +1,24 @@
 # Changelog
 
-## 1.0.0 (first public release)
+## 1.0.1 (first public release)
+1.0.0 was never made public; 1.0.1 is the first public version. It changes the validation harness and the
+documentation only: the adapters, their defaults and the comparison rules are those of 1.0.0, so a run gives the same
+numbers as with 1.0.0. Tested with the public QMC_Spin 1.2.0 and DMRG_Spin 1.2.0 (tier 0 from a fresh install;
+docs/validation.md).
+- Install (README, examples/square_heisenberg/profile.example.toml): the codes' pip lines name the tested releases
+  (`@v1.2.0`), and DMRG_Spin's line adds its `models` extra, which installs `spin_model`; without it DMRG_Spin cannot
+  read a model file and the planner reported an error for it.
+- Tier 0: the 12-site Ising ring at its critical field (`tfim_chain`) runs a quantum Monte Carlo ground state
+  by qmc-gsse (QMC_Spin without GFMC) at gs_T = 0.005 J instead of the adapter's 0.02 J. Its gap is 0.0328 J, so
+  at 0.02 J the next level kept 16% of the weight and the energy per site came out 4.4e-4 high (DISAGREE); at
+  0.005 J the bias is 4e-6. The adapter's default is unchanged; docs/adapters.md says gs_T must lie well below
+  the gap.
+- Tier 0: `tier0.py --codes X` no longer reports KNOWN-ISSUE-GONE for known issues of codes not in X (they were
+  not run, so their issue can be neither seen nor gone).
+- docs/validation.md: the public code releases 1.0.1 was tested with, and tier 0's result with them (196 agree,
+  0 fail or disagree; 10 quantum Monte Carlo ground states are adapter limits without Green's-function Monte Carlo).
+
+## 1.0.0 (not released publicly)
 - Documentation for users: the README (what the suite does, install, the worked example, commands),
   docs/profile.md (the profile: where each code's environment is), docs/validation.md (the shared test and what
   it showed), alongside the existing docs on tasks, support/1, the planner, observables, suite.result/1, adapters,

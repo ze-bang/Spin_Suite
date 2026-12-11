@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spin_suite"
-version = "1.0.0"
+version = "1.0.1"
 description = "One front door to every simulation method for quantum spin models: which methods can run a spin_model/1 file and why the others cannot, the runs in one result format, and a comparison"
 readme = "README.md"
 requires-python = ">=3.11"

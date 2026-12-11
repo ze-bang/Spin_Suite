@@ -4,7 +4,7 @@
 # Commits are each code's development commits; "public" names the code's public copy.
 
 [suite]
-version = "1.0.0"
+version = "1.0.1"
 status = "release"          # every tier below passed with exactly these code commits ("candidate" until then)
 
 [spin_model]

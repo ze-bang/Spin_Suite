@@ -16,6 +16,18 @@ give the right answers. A Spin_Suite release is the list of code versions that p
 
 QED_Spin does not yet answer `support/1` itself, so the planner lists it as "not answering" (neither can nor cannot).
 
+Tiers 0 and 1 ran on the development commits above. For 1.0.1, tier 0 and the worked example were run again from a
+fresh install with the public releases that the README's install lines name:
+
+| code | public release | installed from |
+|---|---|---|
+| QMC_Spin | 1.2.0 | `git+https://github.com/ze-bang/QMC_Spin@v1.2.0` (commit fa4b850), its own environment; it has no Green's-function Monte Carlo engine |
+| DMRG_Spin | 1.2.0 | `git+https://github.com/ze-bang/DMRG_Spin@v1.2.0` (commit 8ecc476) with its `tenpy` and `models` extras, its own environment (spin_model 1.1.0, its own pin) |
+| spin_model | 1.0.0 | the suite's own pin (31e2ddd) |
+
+QED_NLCE_Spin and Classical_MCMC_Spin ran from the commits in the first table. The suite's unit tests also pass
+with spin_model 1.1.0 in place of its pin.
+
 ## Tier 0: every method against exact diagonalization, on small clusters
 
 `validation/tier0/tier0.py` runs 22 models (the 13 examples of `spin_model` and 9 models of `validation/models/`), each on a
@@ -26,7 +38,34 @@ levels and gaps 1e-7; correlations 1e-6; quantum Monte Carlo by a Hotelling T^2 
 at high temperature (T >= 16 J) on clusters that can stand for the infinite lattice there; classical energies of
 fixed spin configurations 1e-12. Each "cannot" must carry the code's reason.
 
-Result (2026-12-10, rerun on this release's own code from a fresh install): **PASS**. 199 comparisons agree, 189
+Result with the public QMC_Spin 1.2.0 and DMRG_Spin 1.2.0 (1.0.1 from a fresh install, 2026-12-10): **PASS**. 196
+comparisons agree, 194 refusals carry their reasons, none fails or disagrees. Also reported, none of them a failure
+of the suite:
+
+- 4 rows that say a known issue is gone: the two dmrg_suite 2147f15 bugs listed in
+  `validation/tier0/known_issues.json` (see the development-build result below) are fixed in DMRG_Spin 1.2.0, and
+  those 4 runs agree with exact diagonalization. The entries stay in the file for the development build;
+- 6 skipped rows, as below;
+- 10 adapter limits, all quantum Monte Carlo ground states for which tier 0 asks for S^zz(q) inside a total-S^z
+  sector. Without Green's-function Monte Carlo, QMC_Spin computes every ground state as qmc-gsse's low-temperature
+  limit, and the adapter reads S^zz(q) only from qmc-gsse's whole ensemble ([adapters.md](adapters.md)), so it
+  runs neither. On the development build, 8 of these 10 ran by Green's-function Monte Carlo and agreed;
+- 59 runs with nothing exact to compare with (classical-limit quantities, NLCE on 2D clusters too small to stand for
+  the infinite lattice).
+
+Compared with the development-build result below: the 5 models with a sign problem, or with terms acting on three
+or more sites, that the development build answered "can, by fixed-node Green's-function Monte Carlo" (an adapter
+limit there) are refusals with QMC_Spin 1.2.0, each with its reason. The 2-site model's quantum Monte Carlo ground
+state, which the development build returned without error bars (not compared), now has 16 seeds and agrees.
+
+The quantum Monte Carlo ground state of the 12-site transverse-field Ising ring at its critical field (`tfim_chain`)
+runs qmc-gsse at the temperature gs_T = 0.005 J, well below the ring's gap of 0.0328 J (energies in units of the
+Ising coupling J). Its energy per site E/N, the mean over 16 independent seeds with the seed-to-seed standard error,
+is −0.319204 ± 0.000035, against the exact −0.319221: a difference of 0.49 standard errors. Every seed's loop
+updates covered the configuration (loop coverage = loops per sweep × mean loop length / (2 × the number of
+operators) is at least 1.15 in every seed; a seed that has stopped moving has coverage below 0.5).
+
+Result on the development builds (1.0.0 from a fresh install, 2026-12-10): **PASS**. 199 comparisons agree, 189
 refusals carry their reasons, none fails or disagrees.
 Also reported, none of them a failure of the suite:
 
